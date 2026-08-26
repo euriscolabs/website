@@ -7,6 +7,7 @@ description: "How things get made — and how the making gets better. Research, 
 
 - [3D Printing](3d-printing/index.md) From understanding print defects to calibrating every variable, and ultimately automating the entire process.
 - [Modelling & Scanning](modelling/index.md) Capturing real-world objects and turning them into printable geometry.
+- [Plastics Processing](plastics/index.md) Injection, structural foam, blow, rotational, thermoforming, compression, and sheet fabrication. Which fits a part and a workshop.
 
 ## Projects
 

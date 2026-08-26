@@ -6,6 +6,7 @@
 //   - cards: true styles link lists as card tiles (map/MOC pages)
 //   - status, severity, priority, category, tags render as badges/chips
 //     whenever present
+//   - wide: true drops the reading-width limit (roadmap, wide tables)
 import BaseLayout from "./BaseLayout.astro";
 import Breadcrumbs from "../components/Breadcrumbs.astro";
 import StatusPill from "../components/StatusPill.astro";
@@ -30,7 +31,7 @@ const breadcrumbs = breadcrumbsFor(url, title);
     </BaseLayout>
   ) : (
     <BaseLayout title={`${title} — Eurisco Labs`} description={description}>
-      <main class="max-w-3xl mx-auto px-6 py-16 sm:py-24">
+      <main class:list={["mx-auto px-6 py-16 sm:py-24", frontmatter.wide ? "max-w-none xl:px-12" : "max-w-3xl"]}>
         <Breadcrumbs crumbs={breadcrumbs} />
 
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">

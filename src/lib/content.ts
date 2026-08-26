@@ -16,6 +16,8 @@ export interface PageMeta {
   status?: string;
   category?: string;
   tags: string[];
+  /** Slugs of projects that must exist first (roadmap edges) */
+  depends: string[];
   /** Opt a project into the home page's Current Projects list */
   featured: boolean;
   /** Manual sort key for listings; unset pages sort alphabetically after set ones */
@@ -74,6 +76,7 @@ for (const [file, raw] of Object.entries(pageSources)) {
     status: fm.status,
     category: fm.category || undefined,
     tags: parseList(fm.tags),
+    depends: parseList(fm.depends),
     featured: fm.featured === "true",
     order: fm.order !== undefined && fm.order !== "" ? Number(fm.order) : undefined,
   });
@@ -161,4 +164,37 @@ export function projectsByStatus(): StatusGroup[] {
   const ordered = [...groups.values()];
   if (noStatus) ordered.push(noStatus);
   return ordered.filter((g) => g.items.length > 0);
+}
+
+/** Last URL segment, the id projects use to reference each other in `depends`. */
+export function slugOf(page: PageMeta): string {
+  return page.url.split("/").filter(Boolean).pop() ?? "";
+}
+
+export interface GraphEdge {
+  /** dependency (must exist first) */
+  from: string;
+  /** dependent */
+  to: string;
+}
+
+/**
+ * Project dependency graph from frontmatter `depends`. Unknown slugs throw
+ * at build time so a typo can never silently drop an edge.
+ */
+export function projectGraph(): { nodes: (PageMeta & { id: string })[]; edges: GraphEdge[] } {
+  const nodes = projects().map((p) => ({ ...p, id: slugOf(p) }));
+  const ids = new Set(nodes.map((n) => n.id));
+  const edges: GraphEdge[] = [];
+  for (const n of nodes) {
+    for (const dep of n.depends) {
+      if (!ids.has(dep)) {
+        throw new Error(
+          `${n.file}: depends on unknown project "${dep}". Known: ${[...ids].sort().join(", ")}`,
+        );
+      }
+      edges.push({ from: dep, to: n.id });
+    }
+  }
+  return { nodes, edges };
 }

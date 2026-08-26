@@ -30,6 +30,10 @@ const rareTagCount = tags.filter(([, n]) => n < 2).length;
 ---
 
 <PageLayout frontmatter={frontmatter}>
+  <p class="not-prose text-sm mb-4">
+    <a href="/projects/roadmap" class="text-blue hover:underline">View as dependency roadmap →</a>
+  </p>
+
   <div class="not-prose flex flex-col gap-4 mb-6" id="project-filters">
     <label class="sr-only" for="project-search">Search projects</label>
     <input

@@ -10,3 +10,19 @@ const tones: Record<string, string> = {
 export function statusTone(status: string): string {
   return tones[status] ?? "text-blue bg-blue/10";
 }
+
+/** Solid fill for a status, for SVG and other non-Tailwind contexts. */
+export function statusFill(status: string | undefined): string {
+  switch (status) {
+    case "In Progress":
+      return "var(--brand-primary-blue)";
+    case "Design":
+      return "var(--brand-light-blue)";
+    case "Planning":
+      return "var(--brand-accent-amber)";
+    case "Idea":
+      return "var(--brand-muted)";
+    default:
+      return "var(--brand-sky-blue)";
+  }
+}

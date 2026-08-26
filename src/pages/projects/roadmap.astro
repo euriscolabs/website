@@ -1,0 +1,163 @@
+---
+// Project roadmap: every project is a node, every `depends` entry in a
+// project's frontmatter is an edge (dependency → dependent). Layout is
+// computed at build time (lib/roadmap.ts) and rendered as a static SVG;
+// a small script adds hover highlighting of connected nodes.
+import PageLayout from "../../layouts/PageLayout.astro";
+import { layoutRoadmap, NODE_W, NODE_H } from "../../lib/roadmap";
+import { statusFill } from "../../lib/status";
+
+const frontmatter = {
+  title: "Roadmap",
+  description:
+    "Every project as a node; arrows point from what must exist first to what builds on it. Edges come from `depends` in each project's frontmatter.",
+  wide: true,
+};
+
+const graph = layoutRoadmap();
+const statuses = ["In Progress", "Design", "Planning", "Idea"];
+const titleOf = (id: string) => graph.nodes.find((n) => n.id === id)?.page.title ?? id;
+---
+
+<PageLayout frontmatter={frontmatter}>
+  <div class="not-prose flex flex-wrap items-center justify-between gap-3 mb-4 text-xs text-muted">
+    <div class="flex flex-wrap gap-3">
+      {statuses.map((s) => (
+        <span class="inline-flex items-center gap-1.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full" style={`background:${statusFill(s)}`} />
+          {s}
+        </span>
+      ))}
+    </div>
+    <span>{graph.connectedCount} of {graph.nodes.length} projects linked · <a href="/projects" class="text-blue hover:underline">all projects</a></span>
+  </div>
+
+  <div class="not-prose overflow-x-auto rounded-lg border border-border bg-white">
+    <svg
+      id="roadmap"
+      class="block mx-auto"
+      viewBox={`0 0 ${graph.width} ${graph.height}`}
+      width={graph.width}
+      height={graph.height}
+      role="img"
+      aria-label="Project dependency graph"
+      font-family="var(--brand-font-sans)"
+    >
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="arrowhead" />
+        </marker>
+      </defs>
+
+      {graph.edges.map((e) => (
+        <path class="edge" d={e.path} data-from={e.from} data-to={e.to} marker-end="url(#arrow)" />
+      ))}
+
+      {graph.isolatedLabelY !== undefined && (
+        <text x={graph.width / 2} y={graph.isolatedLabelY} text-anchor="middle" class="label">
+          No dependencies yet
+        </text>
+      )}
+
+      {graph.nodes.map((n) => (
+        <a href={n.page.url}>
+          <g class="node" data-id={n.id} transform={`translate(${n.x},${n.y})`}>
+            <rect width={NODE_W} height={NODE_H} rx="8" />
+            <circle cx="16" cy={NODE_H / 2} r="5" style={`fill:${statusFill(n.page.status)}`} />
+            <text x="30" y={n.lines.length === 1 ? NODE_H / 2 + 4.5 : NODE_H / 2 - 3} class="title">
+              {n.lines.map((line, i) => (
+                <tspan x="30" dy={i === 0 ? 0 : 15}>{line}</tspan>
+              ))}
+            </text>
+          </g>
+        </a>
+      ))}
+    </svg>
+  </div>
+
+  {graph.edges.length > 0 && (
+    <div class="not-prose mt-6 text-sm text-muted">
+      <h2 class="text-xs font-medium uppercase tracking-wide mb-2">Dependencies</h2>
+      <ul class="flex flex-col gap-1">
+        {graph.edges.map((e) => (
+          <li>
+            <a href={`/projects/${e.to}`} class="text-navy font-medium hover:text-blue">{titleOf(e.to)}</a>
+            {" "}needs{" "}
+            <a href={`/projects/${e.from}`} class="text-navy font-medium hover:text-blue">{titleOf(e.from)}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</PageLayout>
+
+<style>
+  #roadmap .node rect {
+    fill: var(--brand-white);
+    stroke: var(--brand-border);
+    stroke-width: 1.5;
+    transition: stroke 0.15s ease;
+  }
+  #roadmap .node:hover rect,
+  #roadmap .node.active rect {
+    stroke: var(--brand-primary-blue);
+  }
+  #roadmap .title {
+    font-size: 12.5px;
+    font-weight: 600;
+    fill: var(--brand-dark-blue);
+  }
+  #roadmap .label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    fill: var(--brand-muted);
+  }
+  #roadmap .edge {
+    fill: none;
+    stroke: var(--brand-sky-blue);
+    stroke-width: 1.5;
+    transition: stroke 0.15s ease, opacity 0.15s ease;
+  }
+  #roadmap .arrowhead {
+    fill: var(--brand-sky-blue);
+  }
+  #roadmap .edge.active {
+    stroke: var(--brand-primary-blue);
+    stroke-width: 2.5;
+  }
+  #roadmap .dimmed {
+    opacity: 0.25;
+  }
+</style>
+
+<script>
+  // Hover a node: highlight its edges and neighbours, dim everything else.
+  const svg = document.querySelector<SVGSVGElement>("#roadmap")!;
+  const nodes = [...svg.querySelectorAll<SVGGElement>(".node")];
+  const edges = [...svg.querySelectorAll<SVGPathElement>(".edge")];
+  const reset = () =>
+    svg.querySelectorAll(".active, .dimmed").forEach((el) => el.classList.remove("active", "dimmed"));
+
+  for (const node of nodes) {
+    node.addEventListener("mouseenter", () => {
+      const id = node.dataset.id!;
+      const linked = new Set([id]);
+      for (const e of edges) {
+        if (e.dataset.from === id || e.dataset.to === id) {
+          e.classList.add("active");
+          linked.add(e.dataset.from!);
+          linked.add(e.dataset.to!);
+        } else {
+          e.classList.add("dimmed");
+        }
+      }
+      for (const n of nodes) {
+        if (linked.has(n.dataset.id!)) n.classList.add("active");
+        else n.classList.add("dimmed");
+      }
+    });
+    node.addEventListener("mouseleave", reset);
+  }
+</script>
