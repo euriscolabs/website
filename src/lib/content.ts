@@ -78,7 +78,7 @@ for (const [file, raw] of Object.entries(pageSources)) {
     tags: parseList(fm.tags),
     depends: parseList(fm.depends),
     featured: fm.featured === "true",
-    order: fm.order !== undefined && fm.order !== "" ? Number(fm.order) : undefined,
+    order: Number.isFinite(Number(fm.order)) && fm.order !== "" && fm.order !== undefined ? Number(fm.order) : undefined,
   });
 }
 

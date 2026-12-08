@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import mapEditor from './scripts/map-editor.mjs';
 import rehypeContentLinks from './src/lib/markdown-links.mjs';
 
 // https://astro.build/config
@@ -20,6 +21,7 @@ export default defineConfig({
     ],
   },
   vite: {
-    plugins: [tailwindcss()]
+    // mapEditor only registers dev-server middleware; it is inert in builds
+    plugins: [tailwindcss(), mapEditor()]
   }
 });

@@ -1,0 +1,38 @@
+---
+// Full-viewport chrome for canvas/editor pages (the project map): a thin
+// full-width header (no breadcrumbs), the content filling all remaining
+// height, and a thin full-width footer. The page's own toolbar sits
+// directly under the header.
+import BaseLayout from "./BaseLayout.astro";
+import SocialLinks from "../components/SocialLinks.astro";
+import logoIcon from "../assets/logos/optimized/logo-icon.svg";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={`${title} — Eurisco Labs`} description={description} footer={false}>
+  <div class="h-dvh flex flex-col">
+    <header class="shrink-0 flex items-center gap-2.5 px-4 h-11 border-b border-border">
+      <a href="/" class="flex items-center gap-2 no-underline">
+        <img src={logoIcon.src} width="20" height="20" alt="Eurisco Labs" />
+        <span class="text-sm font-semibold text-navy">Eurisco Labs</span>
+      </a>
+      <span class="text-border select-none">/</span>
+      <span class="text-sm font-medium text-muted">{title}</span>
+      <a href="/projects" class="ml-auto text-xs text-muted hover:text-blue transition-colors">All projects →</a>
+    </header>
+
+    <main class="flex-1 min-h-0 flex flex-col">
+      <slot />
+    </main>
+
+    <footer class="shrink-0 flex items-center justify-between px-4 h-9 border-t border-border text-[11px] text-muted">
+      <span>© 2026 Eurisco Labs · Switzerland</span>
+      <SocialLinks size={13} class="gap-3" />
+    </footer>
+  </div>
+</BaseLayout>

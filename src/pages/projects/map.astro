@@ -1,0 +1,21 @@
+---
+// The project map: nodes from src/pages/projects, edges from `depends`
+// frontmatter, rendered by the ProjectMap island as a force-directed,
+// pan/zoomable canvas that fills the viewport (CanvasLayout). In dev it
+// is editable (add project, rename, link, unlink) via scripts/map-editor.mjs.
+import CanvasLayout from "../../layouts/CanvasLayout.astro";
+import ProjectMap from "../../components/ProjectMap";
+import { projectGraph } from "../../lib/content";
+
+const { nodes, edges } = projectGraph();
+const mapNodes = nodes.map(({ id, title, status, url, description, category, tags, featured, order }) => ({
+  id, title, status, url, description, category, tags, featured, order,
+}));
+---
+
+<CanvasLayout
+  title="Map"
+  description="Every project as a node; arrows point from what must exist first to what builds on it."
+>
+  <ProjectMap client:load nodes={mapNodes} edges={edges} editable={import.meta.env.DEV} />
+</CanvasLayout>

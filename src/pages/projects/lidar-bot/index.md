@@ -1,11 +1,11 @@
 ---
 layout: /src/layouts/PageLayout.astro
-title: "Lidar Bot"
+title: "LiDAR mapping bot"
 description: "An autonomous floor-cleaning robot built in phases — vacuum and mop first, then spill and carpet cleaning."
 status: "Idea"
-depends: ["floor-cleaning-system"]
 category: "Robotics"
 tags: ["Robotics", "Lidar", "Household", "Hardware"]
+depends: ["vacuuming-bot", "tiling-robot"]
 ---
 
 phase one
