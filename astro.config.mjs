@@ -12,6 +12,13 @@ import rehypeContentLinks from './src/lib/markdown-links.mjs';
 export default defineConfig({
   site: 'https://euriscolabs.com',
   integrations: [react(), mdx(), sitemap()],
+  // Old URLs of pages that moved when their project got its own repo
+  redirects: {
+    '/projects/full-spectrum-therapy-lamp': '/projects/desk-lamp/full-spectrum-therapy-lamp',
+    '/projects/full-spectrum-therapy-lamp/storyboard': '/projects/desk-lamp/full-spectrum-therapy-lamp/storyboard',
+    '/projects/infrared-therapy-lamp': '/projects/desk-lamp/infrared-therapy-lamp',
+    '/projects/kitchen-labs': '/projects/kitchen-lab',
+  },
   markdown: {
     rehypePlugins: [
       [

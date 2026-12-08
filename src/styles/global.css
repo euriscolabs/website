@@ -1,5 +1,9 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+/* Project pages collected from other repos (scripts/collect-projects.mjs)
+   sit in git-ignored folders, which Tailwind skips. Only a file glob gets
+   them scanned; naming the folder alone does not. */
+@source "../pages/projects/**/*.{astro,html,js,jsx,md,mdx,ts,tsx}";
 
 /* Typography plugin, mapped onto the brand palette (src/lib/brand.ts).
    Markdown bodies get `prose prose-sm` from PageLayout; everything below

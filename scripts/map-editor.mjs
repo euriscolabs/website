@@ -9,10 +9,37 @@
 // Edits frontmatter, spawns empty project files, deletes project folders.
 // Rejects unknown slugs, self-references, and dependency cycles (which
 // would fail the next build).
+//
+// Projects collected from their own repos (scripts/collect-projects.mjs)
+// are generated copies: an edit here would be gone after the next collect.
+// They can be linked to, but every change to their own file is rejected
+// with a pointer to the repo.
 import fs from "node:fs";
 import path from "node:path";
 
 const PROJECTS = path.resolve("src/pages/projects");
+/** Written into every collected project folder by scripts/collect-projects.mjs. */
+const SOURCE_MARKER = ".project-source.json";
+
+/** "owner/repo" a project is collected from, or undefined if it is written here. */
+function sourceRepo(slug) {
+  try {
+    const marker = JSON.parse(fs.readFileSync(path.join(PROJECTS, slug, SOURCE_MARKER), "utf8"));
+    return marker.repo ?? "its own repo";
+  } catch {
+    return undefined;
+  }
+}
+
+function checkWritable(slug) {
+  const repo = sourceRepo(slug);
+  if (repo) {
+    throw new Error(
+      `"${slug}" comes from ${repo} and cannot be changed here. Edit site/index.md in that repo. ` +
+        "To take it off the site, remove the topic from that repo.",
+    );
+  }
+}
 
 function entryFile(slug) {
   for (const name of ["index.md", "index.mdx"]) {
@@ -84,6 +111,7 @@ const renderDepends = (list) =>
 function editDepends(action, from, to) {
   checkSlug(from);
   checkSlug(to);
+  checkWritable(to); // the edge is stored in the dependent's frontmatter
   if (from === to) throw new Error("a project cannot depend on itself");
   if (action === "add" && wouldCycle(from, to))
     throw new Error(`"${to} depends on ${from}" would create a dependency cycle`);
@@ -116,6 +144,7 @@ function createProject(title) {
 
 function updateProject(slug, fields) {
   checkSlug(slug);
+  checkWritable(slug);
   if (typeof fields !== "object" || fields === null) throw new Error("missing fields");
   const title = String(fields.title ?? "").trim();
   if (!title) throw new Error("empty title");
@@ -143,14 +172,25 @@ function updateProject(slug, fields) {
 
 function deleteProject(slug) {
   checkSlug(slug);
+  checkWritable(slug);
+  const dependents = fs
+    .readdirSync(PROJECTS, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && d.name !== slug && entryFile(d.name))
+    .map((d) => d.name)
+    .filter((name) => readDepends(name).includes(slug));
+  // A collected project that needs this one cannot be edited from here, and
+  // its next build would fail on the missing slug: stop before deleting.
+  const locked = dependents.find((name) => sourceRepo(name));
+  if (locked) {
+    throw new Error(
+      `"${locked}" depends on "${slug}" and comes from ${sourceRepo(locked)}. Remove the dependency in that repo first.`,
+    );
+  }
   // cascade first: remove the slug from every project that depends on it
   const removedFrom = [];
-  for (const d of fs.readdirSync(PROJECTS, { withFileTypes: true })) {
-    if (!d.isDirectory() || d.name === slug) continue;
-    if (entryFile(d.name) && readDepends(d.name).includes(slug)) {
-      editDepends("remove", slug, d.name);
-      removedFrom.push(d.name);
-    }
+  for (const name of dependents) {
+    editDepends("remove", slug, name);
+    removedFrom.push(name);
   }
   fs.rmSync(path.join(PROJECTS, slug), { recursive: true, force: true });
   return { ok: true, slug, removedFrom };

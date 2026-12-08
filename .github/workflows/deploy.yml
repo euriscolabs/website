@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # Project pages come from other repos, and a push there does not start
+  # this workflow: rebuild every night to pick up their changes.
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -19,6 +23,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Its own step, so the token is visible to this script only and not to
+      # npm install or the build. The script has no dependencies. Without the
+      # secret the workflow token is used, which reads public repos only.
+      - name: Collect project pages
+        env:
+          PROJECT_REPOS_TOKEN: ${{ secrets.PROJECT_REPOS_TOKEN || github.token }}
+        run: |
+          node scripts/collect-projects.mjs
+          echo "PROJECT_PAGES_COLLECTED=1" >> "$GITHUB_ENV"
       - uses: withastro/action@v5
 
   deploy:
