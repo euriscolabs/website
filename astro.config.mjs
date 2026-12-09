@@ -18,6 +18,9 @@ export default defineConfig({
     '/projects/full-spectrum-therapy-lamp/storyboard': '/projects/desk-lamp/full-spectrum-therapy-lamp/storyboard',
     '/projects/infrared-therapy-lamp': '/projects/desk-lamp/infrared-therapy-lamp',
     '/projects/kitchen-labs': '/projects/kitchen-lab',
+    '/projects/storage-phonecase': '/projects/modular-mobile-device/storage-phonecase',
+    '/projects/motor-driven-resistance-trainer': '/projects/portable-gym/motor-driven-resistance-trainer',
+    '/projects/leg-db-holder': '/projects/portable-gym/leg-db-holder',
   },
   markdown: {
     rehypePlugins: [
