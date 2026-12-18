@@ -6,11 +6,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "predev": "node scripts/collect-projects.mjs --soft",
-    "dev": "npm run astro dev",
-    "dev:local": "node scripts/collect-projects.mjs --soft --local .. && astro dev",
-    "prebuild": "node scripts/collect-projects.mjs",
-    "build": "npm run astro build",
+    "dev": "node scripts/run-astro.mjs dev",
+    "dev:local": "node scripts/run-astro.mjs dev --local ..",
+    "build": "node scripts/run-astro.mjs build",
     "postbuild": "node scripts/check-links.mjs",
     "collect": "node scripts/collect-projects.mjs",
     "collect:local": "node scripts/collect-projects.mjs --local ..",

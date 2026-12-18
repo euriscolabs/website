@@ -9,6 +9,8 @@
 //                                                  checkouts in that directory
 //                                                  (preview pages before pushing)
 //   --soft   on failure, warn and keep what was collected before (dev server)
+//   node scripts/collect-projects.mjs --put-away   move the collected folders
+//                                                  out of src/pages again
 //
 // Token, first one found: PROJECT_REPOS_TOKEN, GH_TOKEN, GITHUB_TOKEN, then
 // `gh auth token`. Without a token only public repos are visible.
@@ -17,6 +19,12 @@
 // the whole folder, and a MARKER file that names its source. Only folders
 // with the marker are ever overwritten or removed. A hand-written folder
 // with the name of a tagged repo stops the run: a project lives in one place.
+//
+// Astro only builds pages that sit in src/pages, so the copies have to be
+// there while it runs, and only then. scripts/run-astro.mjs puts them away in
+// CACHE when Astro stops, and the next run takes them out again first. That
+// way files that did not change still skip the download, and the dev server
+// still starts without a connection.
 //
 // No npm dependencies: the deploy workflow runs this before `npm install`.
 import fs from "node:fs";
@@ -33,6 +41,8 @@ const MARKER = ".project-source.json";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const DEST = path.join(ROOT, "src", "pages", "projects");
+/** Where the collected folders wait between two runs of Astro. */
+const CACHE = path.join(ROOT, "node_modules", ".cache", "project-pages");
 const API = "https://api.github.com";
 /** File types Astro routes: a repo named like one of these pages would collide. */
 const PAGE_EXTENSIONS = [".astro", ".md", ".mdx", ".html", ".js", ".ts"];
@@ -42,10 +52,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function parseArgs(argv) {
-  const options = { soft: false, local: undefined };
+  const options = { soft: false, local: undefined, putAway: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--soft") {
       options.soft = true;
+    } else if (argv[i] === "--put-away") {
+      options.putAway = true;
     } else if (argv[i] === "--local") {
       const dir = argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[++i] : "..";
       options.local = path.resolve(ROOT, dir);
@@ -308,22 +320,87 @@ async function collect(repo, source) {
   return `${name} ${source.label}: ${plural(files.length, "file")}, ${changes || "unchanged"}`;
 }
 
+/** Names of the collected folders in dir: the ones with the marker. */
+function collectedIn(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, MARKER)))
+    .map((entry) => entry.name);
+}
+
 /** Drop collected folders whose repo is gone or no longer tagged. */
 function prune(wanted) {
-  for (const entry of fs.readdirSync(DEST, { withFileTypes: true })) {
-    if (!entry.isDirectory() || wanted.has(entry.name)) continue;
-    const dir = path.join(DEST, entry.name);
-    if (!fs.existsSync(path.join(dir, MARKER))) continue; // written in this repo
-    fs.rmSync(dir, { recursive: true });
-    log(`${entry.name}: removed, ${OWNER}/${entry.name} no longer has the topic ${TOPIC}`);
+  for (const name of collectedIn(DEST)) {
+    if (wanted.has(name)) continue;
+    fs.rmSync(path.join(DEST, name), { recursive: true });
+    log(`${name}: removed, ${OWNER}/${name} no longer has the topic ${TOPIC}`);
+  }
+}
+
+function removeDir(dir) {
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}
+
+/**
+ * Rename a folder. Windows refuses for a moment while a virus scanner or
+ * the search index reads a file in it, so try a few times.
+ */
+function moveDir(from, to) {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  for (let attempt = 1; ; attempt++) {
+    try {
+      fs.renameSync(from, to);
+      return;
+    } catch (err) {
+      if (attempt === 5 || !["EPERM", "EBUSY", "EACCES"].includes(err.code)) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 100);
+    }
+  }
+}
+
+/** Move the collected folders out of src/pages/projects, to CACHE. */
+function putAway() {
+  const names = collectedIn(DEST);
+  for (const name of names) {
+    const dir = path.join(DEST, name);
+    const cached = path.join(CACHE, name);
+    try {
+      removeDir(cached);
+      moveDir(dir, cached);
+    } catch {
+      removeDir(dir); // cannot keep the copy: the next run downloads it again
+    }
+  }
+  if (names.length > 0) log(`put ${plural(names.length, "collected project")} away`);
+}
+
+/** Move the folders in CACHE back to src/pages/projects. */
+function takeOut() {
+  for (const name of collectedIn(CACHE)) {
+    const cached = path.join(CACHE, name);
+    const dir = path.join(DEST, name);
+    try {
+      // A folder that is there already is the newer copy, or is written in
+      // this repo: collect() tells them apart.
+      if (fs.existsSync(dir)) removeDir(cached);
+      else moveDir(cached, dir);
+    } catch {
+      // Without the cached copy the folder is downloaded again.
+    }
   }
 }
 
 async function main(options) {
+  if (options.putAway) {
+    putAway();
+    return;
+  }
   if (process.env.PROJECT_PAGES_COLLECTED === "1") {
     log("project pages were collected earlier in this run");
     return;
   }
+  takeOut();
 
   const token = findToken();
   const get = githubClient(token);

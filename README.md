@@ -12,8 +12,8 @@ Node 22.12 or newer.
 | `npm run dev` | collect the project pages, then start the dev server at `localhost:4321` |
 | `npm run dev:local` | the same, with the `site/` folders of project checkouts next to this folder |
 | `npm run build` | collect the project pages, build to `dist/`, check every internal link |
-| `npm run collect` | only collect the project pages from GitHub |
-| `npm run collect:local` | only collect, checkouts next to this folder first |
+| `npm run collect` | collect the project pages again while the dev server runs |
+| `npm run collect:local` | the same, checkouts next to this folder first |
 | `npm run preview` | serve the built site |
 
 ## Content
@@ -29,8 +29,10 @@ Ideas are written in this repo. A project that is being built gets its own repo,
 
 - A repo is collected when it belongs to `euriscolabs` and has the topic `euriscolabs-site`. The topic publishes: everything in the repo's `site/` folder goes online.
 - `site/` becomes `/projects/<repo>/`. `site/index.md` is the project page, sub-folders are sub-pages. Pages need the line `layout: /src/layouts/PageLayout.astro` in their frontmatter.
-- [scripts/collect-projects.mjs](scripts/collect-projects.mjs) copies the folders to `src/pages/projects/<repo>/` before the dev server starts and before every build.
+- [scripts/collect-projects.mjs](scripts/collect-projects.mjs) copies the folders to `src/pages/projects/<repo>/` before the dev server starts and before every build. Astro only builds pages that sit in `src/pages/`.
 - The copies are generated and git-ignored. Edit the pages in the project repo. The map editor refuses to change them.
+- The copies are in `src/pages/projects/` only while the dev server or a build runs. [scripts/run-astro.mjs](scripts/run-astro.mjs) moves them to `node_modules/.cache/project-pages/` when Astro stops. At any other time, the folders in `src/pages/projects/` are the projects written in this repo.
+- A dev server that is killed, not stopped with Ctrl+C, leaves the copies behind. The next `npm run dev` or `npm run build` puts them away when it ends. So does `node scripts/collect-projects.mjs --put-away`.
 - A project lives in one place: a folder in this repo with the name of a tagged repo stops the build.
 - List a new project on its category page by hand, like any other project. Take its line out again when the repo loses the topic.
 
