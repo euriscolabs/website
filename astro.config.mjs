@@ -21,6 +21,7 @@ export default defineConfig({
     '/projects/storage-phonecase': '/projects/modular-mobile-device/storage-phonecase',
     '/projects/motor-driven-resistance-trainer': '/projects/portable-gym/motor-driven-resistance-trainer',
     '/projects/leg-db-holder': '/projects/portable-gym/leg-db-holder',
+    '/projects/cyberdeck': '/projects/modular-laptop',
   },
   markdown: {
     rehypePlugins: [
