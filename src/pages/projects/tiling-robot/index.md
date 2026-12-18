@@ -5,6 +5,7 @@ description: "Autonomous floor-tiling robot that maps rooms and lays tiles like 
 status: "Idea"
 category: "Construction"
 tags: ["Robotics", "Automation", "Construction", "Hardware"]
+depends: ["cleaning-bot"]
 ---
 
 ## Overview
